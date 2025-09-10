@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SWEP 200 Interactive Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f3f4f6;
+        color: #1f2937;
+      }
+      .container {
+        max-width: 700px;
+        margin: auto;
+        padding: 2rem;
+      }
+      .quiz-card {
+        background-color: white;
+        padding: 2rem;
+        border-radius: 1rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        min-height: 400px; /* Ensure card has a minimum height */
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .question-card {
+        margin-bottom: 1.5rem;
+      }
+      .option-label {
+        display: block;
+        cursor: pointer;
+        padding: 1rem;
+        margin: 0.5rem 0;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.5rem;
+        transition: background-color 0.15s ease-in-out,
+          border-color 0.15s ease-in-out;
+      }
+      .option-label:hover:not(.correct):not(.incorrect) {
+        background-color: #f9fafb;
+      }
+      .correct {
+        background-color: #d1fae5;
+        border-color: #34d399;
+      }
+      .incorrect {
+        background-color: #fee2e2;
+        border-color: #f87171;
+      }
+      .correct-answer-text {
+        display: none;
+        color: #10b981;
+        font-weight: bold;
+        margin-top: 0.5rem;
+      }
+      .incorrect-answer-text {
+        display: none;
+        color: #ef4444;
+        font-weight: bold;
+        margin-top: 0.5rem;
+      }
+      .option-input {
+        display: none;
+      }
+      #timer {
+        position: fixed;
+        top: 1rem;
+        right: 1rem;
+        background-color: #4b5563;
+        color: white;
+        padding: 0.75rem 1.25rem;
+        border-radius: 9999px;
+        font-weight: bold;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      .score-display {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #3b82f6;
+        margin-top: 1rem;
+      }
+      .feedback {
+        margin-top: 1rem;
+        font-size: 1.125rem;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="timer">45:00</div>
+    <div class="container">
+      <div class="quiz-card">
+        <h1 class="text-3xl font-bold text-center mb-6">
+          SWEP 200 Interactive Quiz
+        </h1>
+        <p class="text-center text-gray-600 mb-8">
+          Click an option to see if you are correct!
+        </p>
+
+        <div id="question-container"></div>
+
+        <div class="mt-4 flex justify-between items-center">
+          <button
+            id="prev-btn"
+            class="bg-gray-400 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-gray-500 transition duration-300 ease-in-out hidden"
+          >
+            Previous
+          </button>
+          <div id="feedback-message" class="text-center feedback"></div>
+          <button
+            id="next-btn"
+            class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 transition duration-300 ease-in-out"
+          >
+            Start Quiz
+          </button>
+        </div>
+
+        <div class="mt-4 text-center">
+          <span id="question-counter" class="text-gray-500"></span>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const questionContainer = document.getElementById("question-container");
+        const nextBtn = document.getElementById("next-btn");
+        const prevBtn = document.getElementById("prev-btn");
+        const feedbackMessage = document.getElementById("feedback-message");
+        const timerDisplay = document.getElementById("timer");
+        const questionCounter = document.getElementById("question-counter");
+
+        let currentQuestionIndex = -1;
+        let score = 0;
+        let timer;
+        const totalTime = 45 * 60; // 45 minutes in seconds
+        let timeLeft = totalTime;
+        let answered = new Array(100).fill(null);
+        let hasStarted = false;
+
+        const questions = [
+          {
+            question:
+              "Which term describes a web technology that serves as an interface between a user and a server, and runs on a web server?",
+            options: ["Frontend", "Backend", "Full Stack", "Database"],
+            answer: "Backend",
+          },
+          {
+            question: "What is a 'Full Stack' developer?",
+            options: [
+              "A developer who specializes in database management.",
+              "A developer who works exclusively on the client-side.",
+              "A developer who works with both frontend and backend technologies.",
+              "A developer who only uses server-side languages.",
+            ],
+            answer:
+              "A developer who works with both frontend and backend technologies.",
+          },
+          {
+            question: "What does 'Frontend' development typically focus on?",
+            options: [
+              "Server-side logic and database interactions.",
+              "The user interface and user experience of a website.",
+              "Server security and performance optimization.",
+              "Data analysis and machine learning models.",
+            ],
+            answer: "The user interface and user experience of a website.",
+          },
+          {
+            question:
+              "Which of the following is a key factor for prioritizing a web technologies learning plan?",
+            options: [
+              "The number of users a technology has.",
+              "The cost of the technology's tools.",
+              "Identifying specific needs and goals.",
+              "The aesthetic design of the technology's website.",
+            ],
+            answer: "Identifying specific needs and goals.",
+          },
+          {
+            question:
+              "What is a primary characteristic of a 'No Code' platform?",
+            options: [
+              "It requires extensive programming knowledge.",
+              "It uses visual tools and drag-and-drop functionality to create applications.",
+              "It is used exclusively for mobile app development.",
+              "It is only suitable for backend development.",
+            ],
+            answer:
+              "It uses visual tools and drag-and-drop functionality to create applications.",
+          },
+          {
+            question: "What is a 'Low Code' development platform?",
+            options: [
+              "A platform that requires no coding at all.",
+              "A platform that reduces the amount of manual coding required.",
+              "A platform that is only for static websites.",
+              "A platform that is used for game development.",
+            ],
+            answer:
+              "A platform that reduces the amount of manual coding required.",
+          },
+          {
+            question: "What is a 'Single Page Website'?",
+            options: [
+              "A website with only one page and no links.",
+              "A website where all content is loaded onto a single HTML page.",
+              "A website that only works on mobile devices.",
+              "A website that uses a separate HTML file for each section.",
+            ],
+            answer:
+              "A website where all content is loaded onto a single HTML page.",
+          },
+          {
+            question:
+              "What does a 'Content Management System' (CMS) like WordPress primarily do?",
+            options: [
+              "It manages server infrastructure and databases.",
+              "It helps in creating and managing digital content without extensive technical knowledge.",
+              "It is a framework for building web applications from scratch.",
+              "It provides tools for code debugging.",
+            ],
+            answer:
+              "It helps in creating and managing digital content without extensive technical knowledge.",
+          },
+          {
+            question: "What is the key role of a 'DevOps' engineer?",
+            options: [
+              "To write user-facing code.",
+              "To manage and improve the software development and operations lifecycle.",
+              "To design databases and data models.",
+              "To create graphic designs for websites.",
+            ],
+            answer:
+              "To manage and improve the software development and operations lifecycle.",
+          },
+          {
+            question: "Which of the following best describes 'DevSecOps'?",
+            options: [
+              "A methodology that focuses on integrating security practices into the DevOps process.",
+              "A security protocol for preventing cyber-attacks.",
+              "A tool for managing server configuration.",
+              "A framework for building secure APIs.",
+            ],
+            answer:
+              "A methodology that focuses on integrating security practices into the DevOps process.",
+          },
+          {
+            question: "What is 'MLOps'?",
+            options: [
+              "A type of database for machine learning data.",
+              "A framework for managing the machine learning lifecycle.",
+              "A tool for creating website layouts.",
+              "A security practice for machine learning models.",
+            ],
+            answer: "A framework for managing the machine learning lifecycle.",
+          },
+          {
+            question:
+              "Which of the following is considered a 'non-relational' database?",
+            options: ["MySQL", "PostgreSQL", "Oracle", "MongoDB"],
+            answer: "MongoDB",
+          },
+          {
+            question: "What is a 'relational' database?",
+            options: [
+              "A database that stores data in a flat file.",
+              "A database that stores data in tables with predefined schemas.",
+              "A database that organizes data as a collection of documents.",
+              "A database that is not connected to a server.",
+            ],
+            answer:
+              "A database that stores data in tables with predefined schemas.",
+          },
+          {
+            question:
+              "What is the function of a 'Web Development with ChatGPT' platform?",
+            options: [
+              "It allows for building websites using machine learning.",
+              "It integrates with the ChatGPT API to generate website content and code.",
+              "It is a new programming language for web development.",
+              "It is a tool for managing web servers.",
+            ],
+            answer:
+              "It integrates with the ChatGPT API to generate website content and code.",
+          },
+          {
+            question: "What is 'FinTech'?",
+            options: [
+              "A niche community that uses technology to deliver financial services.",
+              "A type of programming language.",
+              "A new framework for web design.",
+              "A platform for managing data analytics.",
+            ],
+            answer:
+              "A niche community that uses technology to deliver financial services.",
+          },
+          {
+            question:
+              "Which niche community focuses on technology in agriculture?",
+            options: ["HealthTech", "PropTech", "AgriTech", "EduTech"],
+            answer: "AgriTech",
+          },
+          {
+            question: "What does 'EduTech' stand for?",
+            options: [
+              "Educational Technology",
+              "Engineering Design and Technology",
+              "Environmental Technology",
+              "Entertainment Technology",
+            ],
+            answer: "Educational Technology",
+          },
+          {
+            question: "What is 'HealthTech'?",
+            options: [
+              "A technology for creating health-based websites.",
+              "A niche community that uses technology to improve healthcare services and outcomes.",
+              "A type of fitness tracker.",
+              "A tool for medical research.",
+            ],
+            answer:
+              "A niche community that uses technology to improve healthcare services and outcomes.",
+          },
+          {
+            question: "What is 'PropTech'?",
+            options: [
+              "Technology used in property and real estate.",
+              "Technology used to create static websites.",
+              "A new database technology.",
+              "A framework for managing projects.",
+            ],
+            answer: "Technology used in property and real estate.",
+          },
+          {
+            question:
+              "The document mentions that all websites are not created equal in terms of mission statements, mandates, men, materials, budget, and methodologies. What is one of the varied factors listed?",
+            options: [
+              "Underpinning policies",
+              "Social media reach",
+              "Company size",
+              "User age group",
+            ],
+            answer: "Underpinning policies",
+          },
+          {
+            question:
+              "The document highlights 'Varied Required Skillsets'. This implies that different web projects require...",
+            options: [
+              "The same set of skills.",
+              "Only frontend skills.",
+              "Only backend skills.",
+              "Different specialized skills and knowledge.",
+            ],
+            answer: "Different specialized skills and knowledge.",
+          },
+          {
+            question: "What does the term 'technopreneurship' refer to?",
+            options: [
+              "A type of server management.",
+              "Entrepreneurship in the technology sector.",
+              "A new programming language.",
+              "A project management methodology.",
+            ],
+            answer: "Entrepreneurship in the technology sector.",
+          },
+          {
+            question:
+              "What is the main takeaway regarding 'Niche Communities' from the document?",
+            options: [
+              "All niche communities use the same technologies.",
+              "They are diverse, each with their own value chain and technological needs.",
+              "They are limited to the financial sector.",
+              "They are only relevant to large corporations.",
+            ],
+            answer:
+              "They are diverse, each with their own value chain and technological needs.",
+          },
+          {
+            question:
+              "What is the primary characteristic of a 'full stack' developer?",
+            options: [
+              "They only work on databases.",
+              "They are responsible for both the client-side and server-side of a web application.",
+              "They specialize in mobile app development.",
+              "They write code for operating systems.",
+            ],
+            answer:
+              "They are responsible for both the client-side and server-side of a web application.",
+          },
+          {
+            question:
+              "What is the role of 'DevOps' in a software development lifecycle?",
+            options: [
+              "Writing the business logic of an application.",
+              "Managing the infrastructure and deployment process.",
+              "Creating the user interface.",
+              "Handling customer support.",
+            ],
+            answer: "Managing the infrastructure and deployment process.",
+          },
+          {
+            question: "Which of these is a 'relational' database?",
+            options: ["MongoDB", "Cassandra", "PostgreSQL", "CouchDB"],
+            answer: "PostgreSQL",
+          },
+          {
+            question: "What is a 'Non-Relational' database also known as?",
+            options: [
+              "SQL database",
+              "NoSQL database",
+              "Flat-file database",
+              "Object-oriented database",
+            ],
+            answer: "NoSQL database",
+          },
+          {
+            question:
+              "What is the core function of a 'Content Management System' (CMS)?",
+            options: [
+              "To manage network security.",
+              "To simplify the creation and modification of digital content.",
+              "To run machine learning models.",
+              "To create 3D graphics.",
+            ],
+            answer:
+              "To simplify the creation and modification of digital content.",
+          },
+          {
+            question:
+              "Which term refers to the integration of security practices into the DevOps process?",
+            options: ["DevSecOps", "GitOps", "AIOps", "NetOps"],
+            answer: "DevSecOps",
+          },
+          {
+            question: "What does a 'Single Page Website' (SPA) aim to do?",
+            options: [
+              "Load every new page from the server.",
+              "Provide a seamless user experience by dynamically updating content on a single page.",
+              "Require the user to log in on every visit.",
+              "Only display text content.",
+            ],
+            answer:
+              "Provide a seamless user experience by dynamically updating content on a single page.",
+          },
+          {
+            question: "What is a key benefit of 'Low Code' platforms?",
+            options: [
+              "They require a high level of expertise.",
+              "They are only for mobile apps.",
+              "They accelerate application development by minimizing manual coding.",
+              "They are used for server hardware management.",
+            ],
+            answer:
+              "They accelerate application development by minimizing manual coding.",
+          },
+          {
+            question: "What is the purpose of 'MLOps'?",
+            options: [
+              "To manage network operations.",
+              "To streamline the machine learning model development and deployment lifecycle.",
+              "To create web animations.",
+              "To secure data in transit.",
+            ],
+            answer:
+              "To streamline the machine learning model development and deployment lifecycle.",
+          },
+          {
+            question:
+              "The 'Front-End' of a web application is what the user...",
+            options: [
+              "Doesn't see.",
+              "Interacts with directly in their browser.",
+              "Uses to access the database.",
+              "Only sees on mobile devices.",
+            ],
+            answer: "Interacts with directly in their browser.",
+          },
+          {
+            question:
+              "What is a key difference between a relational and a non-relational database?",
+            options: [
+              "Relational databases use a flexible schema.",
+              "Non-relational databases use a fixed, table-based schema.",
+              "Relational databases store data in tables with predefined relationships.",
+              "Non-relational databases are faster for all operations.",
+            ],
+            answer:
+              "Relational databases store data in tables with predefined relationships.",
+          },
+          {
+            question: "What is 'AgriTech'?",
+            options: [
+              "Technology for agricultural practices.",
+              "Technology for building web games.",
+              "Technology for health services.",
+              "Technology for property management.",
+            ],
+            answer: "Technology for agricultural practices.",
+          },
+          {
+            question: "What does 'PropTech' focus on?",
+            options: [
+              "Financial technology.",
+              "Technology for real estate.",
+              "Technology for education.",
+              "Technology for manufacturing.",
+            ],
+            answer: "Technology for real estate.",
+          },
+          {
+            question:
+              "A website's mission statement is a factor that makes websites diverse. What is another factor listed in the document?",
+            options: [
+              "Targeted platforms",
+              "The number of employees",
+              "The website's color scheme",
+              "The website's age",
+            ],
+            answer: "Targeted platforms",
+          },
+          {
+            question: "What is 'Full Stack Development'?",
+            options: [
+              "Focusing on only one side of the web application.",
+              "The process of building both the user-facing and server-side components of a web application.",
+              "The process of writing documentation.",
+              "The process of creating mobile applications.",
+            ],
+            answer:
+              "The process of building both the user-facing and server-side components of a web application.",
+          },
+          {
+            question: "What is a 'relational database' designed to do?",
+            options: [
+              "Store unstructured data.",
+              "Manage data in a flexible, document-based format.",
+              "Organize data into tables with rows and columns and enforce relationships.",
+              "Store data as key-value pairs.",
+            ],
+            answer:
+              "Organize data into tables with rows and columns and enforce relationships.",
+          },
+          {
+            question: "What is 'Non-Relational Database' typically used for?",
+            options: [
+              "Structured data with predefined schemas.",
+              "Large volumes of unstructured data.",
+              "Small-scale, simple projects.",
+              "Financial transaction records.",
+            ],
+            answer: "Large volumes of unstructured data.",
+          },
+          {
+            question: "Which of these is a 'Single Page Website'?",
+            options: [
+              "A website that redirects to a new URL for every click.",
+              "A website that dynamically loads content without requiring a page refresh.",
+              "A website with multiple pages and subdomains.",
+              "A website that is only accessible on a desktop computer.",
+            ],
+            answer:
+              "A website that dynamically loads content without requiring a page refresh.",
+          },
+          {
+            question: "What is 'No Code' development for?",
+            options: [
+              "Building complex, enterprise-level applications from scratch.",
+              "Allowing non-programmers to build applications using visual interfaces.",
+              "Optimizing database queries.",
+              "Creating command-line tools.",
+            ],
+            answer:
+              "Allowing non-programmers to build applications using visual interfaces.",
+          },
+          {
+            question:
+              "Which type of platform allows for faster development by reducing the need for manual coding?",
+            options: ["Low Code", "Full Code", "No Code", "High Code"],
+            answer: "Low Code",
+          },
+          {
+            question: "What is a 'Content Management System' (CMS)?",
+            options: [
+              "A software application for server management.",
+              "A system that helps users create, manage, and modify content on a website without a technical background.",
+              "A tool for debugging web applications.",
+              "A platform for data analysis.",
+            ],
+            answer:
+              "A system that helps users create, manage, and modify content on a website without a technical background.",
+          },
+          {
+            question:
+              "What is the difference between 'Front-End' and 'Back-End' engineering?",
+            options: [
+              "Front-end is for mobile, back-end is for desktop.",
+              "Front-end focuses on the user-facing part, back-end focuses on the server-side logic.",
+              "Front-end uses only HTML, back-end uses only JavaScript.",
+              "Front-end is for static websites, back-end is for dynamic websites.",
+            ],
+            answer:
+              "Front-end focuses on the user-facing part, back-end focuses on the server-side logic.",
+          },
+          {
+            question:
+              "What is a key responsibility of a 'DevOps' professional?",
+            options: [
+              "Designing the visual elements of a website.",
+              "Ensuring smooth and efficient collaboration between development and operations teams.",
+              "Creating database schemas.",
+              "Writing machine learning algorithms.",
+            ],
+            answer:
+              "Ensuring smooth and efficient collaboration between development and operations teams.",
+          },
+          {
+            question: "What does 'DevSecOps' emphasize?",
+            options: [
+              "Separating security from the development process.",
+              "Integrating security into every stage of the software development lifecycle.",
+              "Using a single security tool for all projects.",
+              "Focusing only on physical security.",
+            ],
+            answer:
+              "Integrating security into every stage of the software development lifecycle.",
+          },
+          {
+            question: "What does 'MLOps' aim to achieve?",
+            options: [
+              "Managing code repositories.",
+              "Bringing discipline and efficiency to the machine learning lifecycle.",
+              "Creating user interfaces for machine learning models.",
+              "Writing server-side code.",
+            ],
+            answer:
+              "Bringing discipline and efficiency to the machine learning lifecycle.",
+          },
+          {
+            question: "Which is a 'relational' database?",
+            options: ["CouchDB", "MariaDB", "Redis", "Elasticsearch"],
+            answer: "MariaDB",
+          },
+          {
+            question: "What does 'Web Development with ChatGPT' refer to?",
+            options: [
+              "Building websites using only pre-written code.",
+              "Using ChatGPT as a tool to assist in the web development process.",
+              "A new web hosting service.",
+              "A type of web server.",
+            ],
+            answer:
+              "Using ChatGPT as a tool to assist in the web development process.",
+          },
+          {
+            question: "What is 'FinTech'?",
+            options: [
+              "Financial Technology.",
+              "Fishing Technology.",
+              "Food Technology.",
+              "Farming Technology.",
+            ],
+            answer: "Financial Technology.",
+          },
+          {
+            question: "What is 'AgriTech'?",
+            options: [
+              "Agricultural Technology.",
+              "Art Technology.",
+              "Architecture Technology.",
+              "Audio Technology.",
+            ],
+            answer: "Agricultural Technology.",
+          },
+          {
+            question: "What is 'HealthTech'?",
+            options: [
+              "Healthcare Technology.",
+              "Hotel Technology.",
+              "Home Technology.",
+              "Hair Technology.",
+            ],
+            answer: "Healthcare Technology.",
+          },
+          {
+            question: "What is 'PropTech'?",
+            options: [
+              "Property Technology.",
+              "Protocol Technology.",
+              "Project Technology.",
+              "Process Technology.",
+            ],
+            answer: "Property Technology.",
+          },
+          {
+            question: "What is 'EduTech'?",
+            options: [
+              "Educational Technology.",
+              "Engineering Technology.",
+              "Entertainment Technology.",
+              "Environmental Technology.",
+            ],
+            answer: "Educational Technology.",
+          },
+          {
+            question: "What does 'Technopreneurship' combine?",
+            options: [
+              "Science and engineering.",
+              "Marketing and sales.",
+              "Technology and entrepreneurship.",
+              "Finance and accounting.",
+            ],
+            answer: "Technology and entrepreneurship.",
+          },
+          {
+            question:
+              "According to the document, what is one of the key factors for a learning plan?",
+            options: [
+              "Following the latest trends.",
+              "Ignoring industry developments.",
+              "Focusing only on old technologies.",
+              "Learning only one technology.",
+            ],
+            answer: "Following the latest trends.",
+          },
+          {
+            question: "What is the primary focus of 'Frontend' engineering?",
+            options: [
+              "Server-side scripting.",
+              "Database design.",
+              "User-facing elements of a website.",
+              "Network security.",
+            ],
+            answer: "User-facing elements of a website.",
+          },
+          {
+            question: "What is the primary focus of 'Backend' engineering?",
+            options: [
+              "User interface design.",
+              "Server-side logic and database interaction.",
+              "Creating mobile apps.",
+              "Visual design.",
+            ],
+            answer: "Server-side logic and database interaction.",
+          },
+          {
+            question:
+              "A developer who handles both 'Frontend' and 'Backend' is known as a...",
+            options: [
+              "Full Stack Developer",
+              "UX Designer",
+              "Database Administrator",
+              "System Analyst",
+            ],
+            answer: "Full Stack Developer",
+          },
+          {
+            question: "Which of these is a 'Non-Relational' database?",
+            options: ["MySQL", "PostgreSQL", "CouchDB", "Oracle"],
+            answer: "CouchDB",
+          },
+          {
+            question: "What does 'Low Code' development aim to do?",
+            options: [
+              "Increase manual coding time.",
+              "Eliminate all coding.",
+              "Reduce manual coding to accelerate development.",
+              "Create only command-line applications.",
+            ],
+            answer: "Reduce manual coding to accelerate development.",
+          },
+          {
+            question: "What is a 'Single Page Website'?",
+            options: [
+              "A website that consists of a single HTML file.",
+              "A website with multiple pages.",
+              "A website with no content.",
+              "A website with no links.",
+            ],
+            answer: "A website that consists of a single HTML file.",
+          },
+          {
+            question: "What is a 'Content Management System' (CMS)?",
+            options: [
+              "A system for managing server hardware.",
+              "A software application for managing digital content.",
+              "A tool for debugging software.",
+              "A type of programming language.",
+            ],
+            answer: "A software application for managing digital content.",
+          },
+          {
+            question: "What is the 'DevOps' philosophy?",
+            options: [
+              "Separating development and operations teams.",
+              "Creating silos between teams.",
+              "Promoting collaboration and integration between developers and operations professionals.",
+              "Using only one programming language.",
+            ],
+            answer:
+              "Promoting collaboration and integration between developers and operations professionals.",
+          },
+          {
+            question: "What is the main goal of 'DevSecOps'?",
+            options: [
+              "To slow down the development process.",
+              "To build a secure development pipeline from the start.",
+              "To focus on security only at the end of the development cycle.",
+              "To eliminate all security measures.",
+            ],
+            answer: "To build a secure development pipeline from the start.",
+          },
+          {
+            question: "What does 'MLOps' help with?",
+            options: [
+              "Managing network servers.",
+              "Building mobile apps.",
+              "Managing the lifecycle of machine learning models.",
+              "Creating static websites.",
+            ],
+            answer: "Managing the lifecycle of machine learning models.",
+          },
+          {
+            question:
+              "What is the main difference between a 'relational' and a 'non-relational' database?",
+            options: ["Data structure.", "Cost.", "Speed.", "Security."],
+            answer: "Data structure.",
+          },
+          {
+            question: "What is 'Web Development with ChatGPT'?",
+            options: [
+              "A new programming language.",
+              "A way to use AI to assist in web development tasks.",
+              "A type of web server.",
+              "A database technology.",
+            ],
+            answer: "A way to use AI to assist in web development tasks.",
+          },
+          {
+            question: "What is 'EduTech'?",
+            options: [
+              "Technology for education.",
+              "Technology for environmental studies.",
+              "Technology for engineering.",
+              "Technology for entertainment.",
+            ],
+            answer: "Technology for education.",
+          },
+          {
+            question: "What is 'AgriTech'?",
+            options: [
+              "Technology for farming.",
+              "Technology for art.",
+              "Technology for architecture.",
+              "Technology for audio.",
+            ],
+            answer: "Technology for farming.",
+          },
+          {
+            question: "What is 'FinTech'?",
+            options: [
+              "Financial technology.",
+              "Fencing technology.",
+              "Firefighting technology.",
+              "Food technology.",
+            ],
+            answer: "Financial technology.",
+          },
+          {
+            question: "What is 'HealthTech'?",
+            options: [
+              "Healthcare technology.",
+              "Hotel technology.",
+              "Home technology.",
+              "Hair technology.",
+            ],
+            answer: "Healthcare technology.",
+          },
+          {
+            question: "What is 'PropTech'?",
+            options: [
+              "Property technology.",
+              "Protocol technology.",
+              "Project technology.",
+              "Process technology.",
+            ],
+            answer: "Property technology.",
+          },
+          {
+            question: "What is the main idea behind 'technopreneurship'?",
+            options: [
+              "Combining technology with entrepreneurship.",
+              "Working as a freelance technician.",
+              "Creating a technology blog.",
+              "Studying technology.",
+            ],
+            answer: "Combining technology with entrepreneurship.",
+          },
+          {
+            question:
+              "Which term refers to the part of a web application that a user interacts with directly?",
+            options: ["Backend", "Frontend", "Database", "Server"],
+            answer: "Frontend",
+          },
+          {
+            question: "What is a 'Full Stack' developer's main role?",
+            options: [
+              "To design the user interface.",
+              "To manage the server and database.",
+              "To work on both the front-end and back-end.",
+              "To write documentation.",
+            ],
+            answer: "To work on both the front-end and back-end.",
+          },
+          {
+            question: "What does a 'relational database' store data in?",
+            options: ["Documents", "Tables", "Key-value pairs", "Graphs"],
+            answer: "Tables",
+          },
+          {
+            question: "Which of the following is a 'Non-Relational' database?",
+            options: ["MySQL", "PostgreSQL", "MongoDB", "SQL Server"],
+            answer: "MongoDB",
+          },
+          {
+            question: "What is the purpose of 'No Code' development?",
+            options: [
+              "To require a lot of coding.",
+              "To allow users to build applications without writing code.",
+              "To create mobile apps only.",
+              "To manage databases.",
+            ],
+            answer:
+              "To allow users to build applications without writing code.",
+          },
+          {
+            question: "What is 'Low Code' development?",
+            options: [
+              "A development approach that requires no coding.",
+              "A development approach that reduces the amount of manual coding.",
+              "A development approach for creating games.",
+              "A development approach for managing servers.",
+            ],
+            answer:
+              "A development approach that reduces the amount of manual coding.",
+          },
+          {
+            question: "What is a 'Single Page Website'?",
+            options: [
+              "A website with multiple pages.",
+              "A website with a single page that loads content dynamically.",
+              "A website with no content.",
+              "A website with no links.",
+            ],
+            answer:
+              "A website with a single page that loads content dynamically.",
+          },
+          {
+            question: "What is a 'Content Management System' (CMS)?",
+            options: [
+              "A tool for managing server hardware.",
+              "A software application for managing digital content.",
+              "A type of database.",
+              "A web development framework.",
+            ],
+            answer: "A software application for managing digital content.",
+          },
+          {
+            question: "What is 'DevOps'?",
+            options: [
+              "A programming language.",
+              "A set of practices that combines software development and IT operations.",
+              "A type of database.",
+              "A content management system.",
+            ],
+            answer:
+              "A set of practices that combines software development and IT operations.",
+          },
+          {
+            question: "What is 'DevSecOps'?",
+            options: [
+              "A security protocol.",
+              "A development methodology that integrates security.",
+              "A type of database.",
+              "A web server.",
+            ],
+            answer: "A development methodology that integrates security.",
+          },
+          {
+            question: "What is 'MLOps'?",
+            options: [
+              "A framework for managing machine learning.",
+              "A tool for creating web pages.",
+              "A security practice.",
+              "A type of database.",
+            ],
+            answer: "A framework for managing machine learning.",
+          },
+          {
+            question: "Which of these is a 'relational' database?",
+            options: ["CouchDB", "MariaDB", "Redis", "Elasticsearch"],
+            answer: "MariaDB",
+          },
+          {
+            question: "What does 'Web Development with ChatGPT' refer to?",
+            options: [
+              "Building websites using only pre-written code.",
+              "Using ChatGPT as a tool to assist in the web development process.",
+              "A new web hosting service.",
+              "A type of web server.",
+            ],
+            answer:
+              "Using ChatGPT as a tool to assist in the web development process.",
+          },
+          {
+            question: "What is 'EduTech'?",
+            options: [
+              "Educational Technology.",
+              "Engineering Technology.",
+              "Entertainment Technology.",
+              "Environmental Technology.",
+            ],
+            answer: "Educational Technology.",
+          },
+          {
+            question: "What is 'AgriTech'?",
+            options: [
+              "Agricultural Technology.",
+              "Art Technology.",
+              "Architecture Technology.",
+              "Audio Technology.",
+            ],
+            answer: "Agricultural Technology.",
+          },
+          {
+            question: "What is 'FinTech'?",
+            options: [
+              "Financial Technology.",
+              "Fishing Technology.",
+              "Food Technology.",
+              "Farming Technology.",
+            ],
+            answer: "Financial Technology.",
+          },
+          {
+            question: "What is 'HealthTech'?",
+            options: [
+              "Healthcare Technology.",
+              "Hotel Technology.",
+              "Home Technology.",
+              "Hair Technology.",
+            ],
+            answer: "Healthcare Technology.",
+          },
+          {
+            question: "What is 'PropTech'?",
+            options: [
+              "Property Technology.",
+              "Protocol Technology.",
+              "Project Technology.",
+              "Process Technology.",
+            ],
+            answer: "Property Technology.",
+          },
+          {
+            question: "What does 'Technopreneurship' combine?",
+            options: [
+              "Science and engineering.",
+              "Marketing and sales.",
+              "Technology and entrepreneurship.",
+              "Finance and accounting.",
+            ],
+            answer: "Technology and entrepreneurship.",
+          },
+        ];
+
+        function startTimer() {
+          timer = setInterval(() => {
+            timeLeft--;
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerDisplay.textContent = `${minutes}:${
+              seconds < 10 ? "0" : ""
+            }${seconds}`;
+
+            if (timeLeft <= 0) {
+              clearInterval(timer);
+              showFinalScore();
+            }
+          }, 1000);
+        }
+
+        function displayQuestion() {
+          if (currentQuestionIndex >= questions.length) {
+            showFinalScore();
+            return;
+          }
+
+          if (currentQuestionIndex < 0) {
+            questionContainer.innerHTML =
+              '<p class="text-xl text-center">Click "Start Quiz" to begin!</p>';
+            nextBtn.textContent = "Start Quiz";
+            return;
+          }
+
+          const q = questions[currentQuestionIndex];
+          questionContainer.innerHTML = `
+                    <div class="question-card">
+                        <h3 class="font-semibold text-xl mb-4">${
+                          currentQuestionIndex + 1
+                        }. ${q.question}</h3>
+                        ${q.options
+                          .map(
+                            (option, i) => `
+                            <label class="option-label" data-index="${i}">
+                                <input type="radio" name="current-question" class="option-input" value="${option}">
+                                <span>${option}</span>
+                            </label>
+                        `
+                          )
+                          .join("")}
+                    </div>
+                `;
+
+          questionCounter.textContent = `Question ${
+            currentQuestionIndex + 1
+          } of ${questions.length}`;
+
+          // Add event listeners to the new radio buttons
+          document.querySelectorAll(".option-label").forEach((label) => {
+            label.addEventListener("click", handleOptionClick);
+          });
+
+          updateNavigationButtons();
+        }
+
+        function handleOptionClick(event) {
+          if (answered[currentQuestionIndex] !== null) {
+            // Prevent re-answering
+            return;
+          }
+
+          const selectedOption = event.currentTarget;
+          const selectedValue = selectedOption.querySelector("input").value;
+          const correctAnswer = questions[currentQuestionIndex].answer;
+
+          if (selectedValue === correctAnswer) {
+            selectedOption.classList.add("correct");
+            feedbackMessage.textContent = "Correct!";
+            feedbackMessage.classList.remove("text-red-500");
+            feedbackMessage.classList.add("text-green-500");
+            score++;
+            answered[currentQuestionIndex] = true;
+          } else {
+            selectedOption.classList.add("incorrect");
+            feedbackMessage.textContent = "Incorrect!";
+            feedbackMessage.classList.remove("text-green-500");
+            feedbackMessage.classList.add("text-red-500");
+            answered[currentQuestionIndex] = false;
+
+            // Highlight the correct answer
+            const correctLabel = Array.from(
+              document.querySelectorAll(".option-label")
+            ).find((label) => {
+              return label.querySelector("input").value === correctAnswer;
+            });
+            if (correctLabel) {
+              correctLabel.classList.add("correct");
+            }
+          }
+
+          // Disable all options after selection
+          document.querySelectorAll(".option-label").forEach((label) => {
+            label.style.pointerEvents = "none";
+          });
+        }
+
+        function updateNavigationButtons() {
+          prevBtn.classList.remove("hidden");
+          nextBtn.classList.remove("hidden");
+
+          if (currentQuestionIndex === -1) {
+            prevBtn.classList.add("hidden");
+            nextBtn.textContent = "Start Quiz";
+          } else if (currentQuestionIndex === questions.length - 1) {
+            nextBtn.textContent = "Finish Quiz";
+          } else {
+            nextBtn.textContent = "Next Question";
+          }
+
+          if (currentQuestionIndex === 0) {
+            prevBtn.classList.add("hidden");
+          }
+        }
+
+        function showFinalScore() {
+          clearInterval(timer);
+          questionContainer.innerHTML = `
+                    <div class="text-center">
+                        <h2 class="text-3xl font-bold mb-4">Quiz Complete!</h2>
+                        <div class="score-display">Your score is: ${score} / ${questions.length}</div>
+                        <p class="mt-4 text-lg">You can review your answers by using the "Previous" button.</p>
+                    </div>
+                `;
+          nextBtn.classList.add("hidden");
+          feedbackMessage.classList.add("hidden");
+          questionCounter.textContent = "Quiz Finished!";
+        }
+
+        nextBtn.addEventListener("click", () => {
+          if (!hasStarted) {
+            startTimer();
+            hasStarted = true;
+          }
+
+          if (currentQuestionIndex < questions.length - 1) {
+            currentQuestionIndex++;
+            feedbackMessage.textContent = "";
+            feedbackMessage.classList.remove("text-green-500", "text-red-500");
+            displayQuestion();
+          } else if (currentQuestionIndex === questions.length - 1) {
+            showFinalScore();
+          }
+        });
+
+        prevBtn.addEventListener("click", () => {
+          if (currentQuestionIndex > 0) {
+            currentQuestionIndex--;
+            feedbackMessage.textContent = "";
+            feedbackMessage.classList.remove("text-green-500", "text-red-500");
+            displayQuestion();
+
+            // Re-enable options for review
+            document.querySelectorAll(".option-label").forEach((label) => {
+              label.style.pointerEvents = "auto";
+              label.classList.remove("correct", "incorrect");
+            });
+          }
+        });
+
+        displayQuestion();
+      });
+    </script>
+  </body>
+</html>
